@@ -1,0 +1,49 @@
+import os
+import subprocess
+import random
+import string
+
+input_folder = "input_videos"
+output_folder = "output_videos_clean"
+os.makedirs(output_folder, exist_ok=True)
+
+def random_name(length=12):
+    chars = string.ascii_lowercase + string.digits
+    return ''.join(random.choices(chars, k=length))
+
+files = [f for f in os.listdir(input_folder) if f.lower().endswith(".mp4")]
+
+if not files:
+    print("Khong tim thay file .mp4 trong input_videos!")
+else:
+    total_files = len(files)
+    print(f"=== BAT DAU XU LY {total_files} VIDEO ===")
+    
+    for i, filename in enumerate(files, 1):
+        input_path = os.path.join(input_folder, filename)
+        new_name = random_name() + ".mp4"
+        output_path = os.path.join(output_folder, new_name)
+        
+        print(f"[{i}/{total_files}] Dang xu ly: {filename} -> {new_name}")
+        
+        cmd = [
+            "ffmpeg", "-i", input_path,
+            "-map_metadata", "-1",
+            "-map_chapters", "-1",
+            "-fflags", "+bitexact",
+            "-vf", "scale=iw:ih",
+            "-c:v", "libx264",
+            "-crf", "23",            # Tăng CRF nhẹ để giảm dung lượng file
+            "-preset", "superfast",  # Tối đa hóa tốc độ xử lý
+            "-c:a", "aac",
+            "-b:a", "128k",          # Giảm nhẹ bitrate audio để tăng tốc
+            "-movflags", "+faststart",
+            output_path,
+            "-y"
+        ]
+        
+        # Chạy lệnh ffmpeg
+        subprocess.run(cmd)
+        print(f"-> Xong: {new_name}\n")
+        
+    print("=== HOAN TAT TOAN BO VIDEO! ===")
